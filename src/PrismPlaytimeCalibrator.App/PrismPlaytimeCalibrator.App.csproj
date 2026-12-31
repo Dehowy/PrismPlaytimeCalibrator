@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>PrismPlaytimeCalibrator</AssemblyName>
+    <RootNamespace>PrismPlaytimeCalibrator.App</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PrismPlaytimeCalibrator.Core\PrismPlaytimeCalibrator.Core.csproj" />
+  </ItemGroup>
+
+</Project>

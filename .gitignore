@@ -1,0 +1,44 @@
+# .NET / Visual Studio build & user files
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+*.log
+*.tmp
+TestResults/
+publish/
+
+# IDE & Editor
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pfx
+*.snk
+*.key
+*.pem
+
+# Node / frontend (if any)
+node_modules/
+
+# OS & local artifacts
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.lnk
+
+# Project runtime backups & local tool snapshots
+backups/
+.alma/
+.alma-snapshots/
