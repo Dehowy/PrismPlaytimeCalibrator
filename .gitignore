@@ -38,7 +38,9 @@ Desktop.ini
 .DS_Store
 *.lnk
 
-# Project runtime backups & local tool snapshots
+# Project runtime backups & local tool artifacts
 backups/
 .alma/
 .alma-snapshots/
+.agents/
+skills-lock.json
