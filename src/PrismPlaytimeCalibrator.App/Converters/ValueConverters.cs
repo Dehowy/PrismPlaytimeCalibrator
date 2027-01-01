@@ -49,25 +49,49 @@ public sealed class CalibrationModeToBoolConverter : IValueConverter
     }
 }
 
+/// <summary>
+/// Maps a signed delta (in seconds) to a semantic state name ("Positive", "Negative", "Neutral")
+/// so XAML DataTriggers can apply DynamicResource theme brushes and inclusive non-color icons.
+/// </summary>
+public sealed class DeltaSignConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is long delta)
+        {
+            if (delta > 0) return "Positive";
+            if (delta < 0) return "Negative";
+        }
+
+        return "Neutral";
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 public sealed class DeltaToBrushConverter : IValueConverter
 {
-    private static readonly SolidColorBrush PositiveBrush = CreateFrozen("#16A34A");
-    private static readonly SolidColorBrush NegativeBrush = CreateFrozen("#DC2626");
-    private static readonly SolidColorBrush NeutralBrush = CreateFrozen("#64748B");
+    private static readonly SolidColorBrush FallbackPositive = CreateFrozen("#117A37");
+    private static readonly SolidColorBrush FallbackNegative = CreateFrozen("#C81E25");
+    private static readonly SolidColorBrush FallbackNeutral = CreateFrozen("#63636A");
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         if (value is long delta)
         {
-            if (delta > 0) return PositiveBrush;
-            if (delta < 0) return NegativeBrush;
+            if (delta > 0) return ResolveBrush("PositiveTextBrush", FallbackPositive);
+            if (delta < 0) return ResolveBrush("DangerTextBrush", FallbackNegative);
         }
 
-        return NeutralBrush;
+        return ResolveBrush("LabelTertiaryBrush", FallbackNeutral);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
+
+    internal static Brush ResolveBrush(string resourceKey, Brush fallback) =>
+        Application.Current?.TryFindResource(resourceKey) as Brush ?? fallback;
 
     private static SolidColorBrush CreateFrozen(string hex)
     {
@@ -79,23 +103,23 @@ public sealed class DeltaToBrushConverter : IValueConverter
 
 public sealed class KeyTypeToBackgroundConverter : IValueConverter
 {
-    private static readonly SolidColorBrush ModernBg = CreateFrozen("#DBEAFE");
-    private static readonly SolidColorBrush MidBg = CreateFrozen("#E0E7FF");
-    private static readonly SolidColorBrush LegacyBg = CreateFrozen("#FEF3C7");
-    private static readonly SolidColorBrush ErrorBg = CreateFrozen("#FEE2E2");
-    private static readonly SolidColorBrush MutedBg = CreateFrozen("#F1F5F9");
+    private static readonly SolidColorBrush FallbackModern = CreateFrozen("#E8F2FF");
+    private static readonly SolidColorBrush FallbackMid = CreateFrozen("#EEF0FF");
+    private static readonly SolidColorBrush FallbackLegacy = CreateFrozen("#FFF3DC");
+    private static readonly SolidColorBrush FallbackError = CreateFrozen("#FDECEC");
+    private static readonly SolidColorBrush FallbackMuted = CreateFrozen("#ECECF1");
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
         value is PlayTimeKeyType keyType
             ? keyType switch
             {
-                PlayTimeKeyType.MinecraftPlayTime => ModernBg,
-                PlayTimeKeyType.MinecraftPlayOneMinute => MidBg,
-                PlayTimeKeyType.StatPlayOneMinute => LegacyBg,
-                PlayTimeKeyType.ParseError => ErrorBg,
-                _ => MutedBg
+                PlayTimeKeyType.MinecraftPlayTime => DeltaToBrushConverter.ResolveBrush("KeyModernBgBrush", FallbackModern),
+                PlayTimeKeyType.MinecraftPlayOneMinute => DeltaToBrushConverter.ResolveBrush("KeyMidBgBrush", FallbackMid),
+                PlayTimeKeyType.StatPlayOneMinute => DeltaToBrushConverter.ResolveBrush("KeyLegacyBgBrush", FallbackLegacy),
+                PlayTimeKeyType.ParseError => DeltaToBrushConverter.ResolveBrush("KeyErrorBgBrush", FallbackError),
+                _ => DeltaToBrushConverter.ResolveBrush("KeyMutedBgBrush", FallbackMuted)
             }
-            : MutedBg;
+            : DeltaToBrushConverter.ResolveBrush("KeyMutedBgBrush", FallbackMuted);
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
@@ -110,23 +134,23 @@ public sealed class KeyTypeToBackgroundConverter : IValueConverter
 
 public sealed class KeyTypeToForegroundConverter : IValueConverter
 {
-    private static readonly SolidColorBrush ModernFg = CreateFrozen("#1D4ED8");
-    private static readonly SolidColorBrush MidFg = CreateFrozen("#4338CA");
-    private static readonly SolidColorBrush LegacyFg = CreateFrozen("#B45309");
-    private static readonly SolidColorBrush ErrorFg = CreateFrozen("#B91C1C");
-    private static readonly SolidColorBrush MutedFg = CreateFrozen("#64748B");
+    private static readonly SolidColorBrush FallbackModern = CreateFrozen("#0055B8");
+    private static readonly SolidColorBrush FallbackMid = CreateFrozen("#3E35C4");
+    private static readonly SolidColorBrush FallbackLegacy = CreateFrozen("#944A00");
+    private static readonly SolidColorBrush FallbackError = CreateFrozen("#BD1B22");
+    private static readonly SolidColorBrush FallbackMuted = CreateFrozen("#515158");
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
         value is PlayTimeKeyType keyType
             ? keyType switch
             {
-                PlayTimeKeyType.MinecraftPlayTime => ModernFg,
-                PlayTimeKeyType.MinecraftPlayOneMinute => MidFg,
-                PlayTimeKeyType.StatPlayOneMinute => LegacyFg,
-                PlayTimeKeyType.ParseError => ErrorFg,
-                _ => MutedFg
+                PlayTimeKeyType.MinecraftPlayTime => DeltaToBrushConverter.ResolveBrush("KeyModernFgBrush", FallbackModern),
+                PlayTimeKeyType.MinecraftPlayOneMinute => DeltaToBrushConverter.ResolveBrush("KeyMidFgBrush", FallbackMid),
+                PlayTimeKeyType.StatPlayOneMinute => DeltaToBrushConverter.ResolveBrush("KeyLegacyFgBrush", FallbackLegacy),
+                PlayTimeKeyType.ParseError => DeltaToBrushConverter.ResolveBrush("KeyErrorFgBrush", FallbackError),
+                _ => DeltaToBrushConverter.ResolveBrush("KeyMutedFgBrush", FallbackMuted)
             }
-            : MutedFg;
+            : DeltaToBrushConverter.ResolveBrush("KeyMutedFgBrush", FallbackMuted);
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();

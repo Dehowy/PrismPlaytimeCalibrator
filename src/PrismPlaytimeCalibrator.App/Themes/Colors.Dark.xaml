@@ -1,0 +1,77 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Apple HIG Semantic Palette — Dark Appearance (all text pairs verified >= 4.5:1 WCAG AA) -->
+
+    <!-- Surfaces & Materials -->
+    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#1C1C1E"/>
+    <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#242426"/>
+    <SolidColorBrush x:Key="ToolbarBackgroundBrush" Color="#242426"/>
+    <SolidColorBrush x:Key="SurfaceCardBrush" Color="#2C2C2E"/>
+    <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#3A3A3C"/>
+    <SolidColorBrush x:Key="SurfaceInsetBrush" Color="#242426"/>
+
+    <!-- Controls & Borders -->
+    <SolidColorBrush x:Key="ControlFillBrush" Color="#3A3A3C"/>
+    <SolidColorBrush x:Key="ControlHoverBrush" Color="#48484A"/>
+    <SolidColorBrush x:Key="ControlPressedBrush" Color="#545456"/>
+    <SolidColorBrush x:Key="ControlDisabledBgBrush" Color="#2C2C2E"/>
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="#48484A"/>
+    <SolidColorBrush x:Key="ControlBorderHoverBrush" Color="#636366"/>
+    <SolidColorBrush x:Key="SeparatorBrush" Color="#3A3A3C"/>
+    <SolidColorBrush x:Key="SubtleGridLineBrush" Color="#38383A"/>
+
+    <!-- Segmented Control -->
+    <SolidColorBrush x:Key="SegmentTrackBrush" Color="#1C1C1E"/>
+    <SolidColorBrush x:Key="SegmentSelectedBrush" Color="#48484A"/>
+    <SolidColorBrush x:Key="SegmentSelectedBorderBrush" Color="#636366"/>
+    <SolidColorBrush x:Key="SegmentSelectedTextBrush" Color="#F5F5F7"/>
+
+    <!-- Typography Labels -->
+    <SolidColorBrush x:Key="LabelPrimaryBrush" Color="#F5F5F7"/>
+    <SolidColorBrush x:Key="LabelSecondaryBrush" Color="#AEAEB2"/>
+    <SolidColorBrush x:Key="LabelTertiaryBrush" Color="#A8A8AE"/>
+    <SolidColorBrush x:Key="LabelDisabledBrush" Color="#636366"/>
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF"/>
+
+    <!-- Accent (Apple Dark Blue tuned for >= 4.5:1 contrast) -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#0A84FF"/>
+    <SolidColorBrush x:Key="AccentFillBrush" Color="#0974DF"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#0064CC"/>
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="#0052A8"/>
+    <SolidColorBrush x:Key="AccentDisabledBgBrush" Color="#48484A"/>
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#6BC2FF"/>
+    <SolidColorBrush x:Key="AccentTextHoverBrush" Color="#92D2FF"/>
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#1A2F4A"/>
+    <SolidColorBrush x:Key="AccentSoftBorderBrush" Color="#2D5280"/>
+
+    <!-- Semantic Status -->
+    <SolidColorBrush x:Key="PositiveTextBrush" Color="#4AD968"/>
+    <SolidColorBrush x:Key="PositiveSoftBrush" Color="#163320"/>
+    <SolidColorBrush x:Key="PositiveBorderBrush" Color="#245735"/>
+    <SolidColorBrush x:Key="WarningTextBrush" Color="#FFB340"/>
+    <SolidColorBrush x:Key="WarningSoftBrush" Color="#3A2910"/>
+    <SolidColorBrush x:Key="WarningBorderBrush" Color="#7A5218"/>
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#FF746B"/>
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="#3D1A1C"/>
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="#783034"/>
+
+    <!-- Stats Key Type Badges -->
+    <SolidColorBrush x:Key="KeyModernBgBrush" Color="#1A2F4A"/>
+    <SolidColorBrush x:Key="KeyModernFgBrush" Color="#70C0FF"/>
+    <SolidColorBrush x:Key="KeyMidBgBrush" Color="#23244D"/>
+    <SolidColorBrush x:Key="KeyMidFgBrush" Color="#A7AAFF"/>
+    <SolidColorBrush x:Key="KeyLegacyBgBrush" Color="#3B2B12"/>
+    <SolidColorBrush x:Key="KeyLegacyFgBrush" Color="#FFB84D"/>
+    <SolidColorBrush x:Key="KeyErrorBgBrush" Color="#3D1A1C"/>
+    <SolidColorBrush x:Key="KeyErrorFgBrush" Color="#FF7870"/>
+    <SolidColorBrush x:Key="KeyMutedBgBrush" Color="#38383A"/>
+    <SolidColorBrush x:Key="KeyMutedFgBrush" Color="#C7C7CC"/>
+
+    <!-- Table & Menu Surfaces -->
+    <SolidColorBrush x:Key="DataGridHeaderBgBrush" Color="#262628"/>
+    <SolidColorBrush x:Key="DataGridAltRowBrush" Color="#323234"/>
+    <SolidColorBrush x:Key="DataGridHoverRowBrush" Color="#3A3A3D"/>
+    <SolidColorBrush x:Key="MenuPopupBgBrush" Color="#2C2C2E"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#545456"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#6E6E73"/>
+</ResourceDictionary>
