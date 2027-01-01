@@ -4,20 +4,279 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="Prism Launcher 游玩时间校准工具"
-        Width="1320" Height="820"
-        MinWidth="1020" MinHeight="660"
-        WindowStartupLocation="CenterScreen">
-    <Grid Margin="14">
+        Title="PrismPlaytimeCalibrator"
+        Width="1340" Height="840"
+        MinWidth="1040" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="OnWindowPreviewKeyDown">
+    <Window.Resources>
+        <!-- Theme-adaptive Delta Foreground Style (updates live on Light/Dark/HC switch) -->
+        <Style x:Key="DynamicDeltaTextStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource LabelTertiaryBrush}"/>
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DeltaSeconds, Converter={StaticResource DeltaSign}}" Value="Positive">
+                    <Setter Property="Foreground" Value="{DynamicResource PositiveTextBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DeltaSeconds, Converter={StaticResource DeltaSign}}" Value="Negative">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Theme-adaptive SelectedInstance Delta Foreground Style -->
+        <Style x:Key="DynamicSelectedDeltaTextStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource LabelTertiaryBrush}"/>
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding SelectedInstance.DeltaSeconds, Converter={StaticResource DeltaSign}}" Value="Positive">
+                    <Setter Property="Foreground" Value="{DynamicResource PositiveTextBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding SelectedInstance.DeltaSeconds, Converter={StaticResource DeltaSign}}" Value="Negative">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Theme-adaptive KeyType Badge Container -->
+        <Style x:Key="KeyTypePillBorderStyle" TargetType="Border">
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Padding" Value="7,2"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Background" Value="{DynamicResource KeyMutedBgBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding KeyType}" Value="MinecraftPlayTime">
+                    <Setter Property="Background" Value="{DynamicResource KeyModernBgBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding KeyType}" Value="MinecraftPlayOneMinute">
+                    <Setter Property="Background" Value="{DynamicResource KeyMidBgBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding KeyType}" Value="StatPlayOneMinute">
+                    <Setter Property="Background" Value="{DynamicResource KeyLegacyBgBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding KeyType}" Value="ParseError">
+                    <Setter Property="Background" Value="{DynamicResource KeyErrorBgBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Theme-adaptive KeyType Badge Text -->
+        <Style x:Key="KeyTypePillTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Foreground" Value="{DynamicResource KeyMutedFgBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding KeyType}" Value="MinecraftPlayTime">
+                    <Setter Property="Foreground" Value="{DynamicResource KeyModernFgBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding KeyType}" Value="MinecraftPlayOneMinute">
+                    <Setter Property="Foreground" Value="{DynamicResource KeyMidFgBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding KeyType}" Value="StatPlayOneMinute">
+                    <Setter Property="Foreground" Value="{DynamicResource KeyLegacyFgBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding KeyType}" Value="ParseError">
+                    <Setter Property="Foreground" Value="{DynamicResource KeyErrorFgBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 顶部路径栏卡片 -->
-        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+        <!-- ================================================================
+             Row 0: Desktop Menu Bar (HIG: The menu bar / Toolbars › macOS)
+             Every toolbar & workspace action is reachable from the menu bar.
+             ================================================================ -->
+        <Menu Grid.Row="0" Style="{StaticResource AppleMenuStyle}">
+            <MenuItem Header="文件(_F)">
+                <MenuItem Header="重新扫描实例" InputGestureText="F5" Command="{Binding ScanCommand}"/>
+                <MenuItem Header="自动定位 Prism 目录" Command="{Binding AutoLocateCommand}"/>
+                <Separator Style="{StaticResource AppleMenuSeparatorStyle}"/>
+                <MenuItem Header="选择 Prism 程序目录…" Command="{Binding BrowseProgramDirCommand}"/>
+                <MenuItem Header="选择实例目录…" Command="{Binding BrowseInstancesDirCommand}"/>
+                <Separator Style="{StaticResource AppleMenuSeparatorStyle}"/>
+                <MenuItem Header="打开选中实例目录" InputGestureText="Ctrl+O" Command="{Binding OpenInstanceFolderCommand}"/>
+                <MenuItem Header="打开 instance.cfg" Command="{Binding OpenInstanceCfgCommand}"/>
+                <MenuItem Header="打开备份目录" Command="{Binding OpenBackupsFolderCommand}"/>
+                <Separator Style="{StaticResource AppleMenuSeparatorStyle}"/>
+                <MenuItem Header="退出" InputGestureText="Alt+F4" Click="OnExitMenuClick"/>
+            </MenuItem>
+
+            <MenuItem Header="选择(_S)">
+                <MenuItem Header="聚焦搜索框" InputGestureText="Ctrl+F" Click="OnFocusSearchMenuClick"/>
+                <Separator Style="{StaticResource AppleMenuSeparatorStyle}"/>
+                <MenuItem Header="全选筛选结果" InputGestureText="Ctrl+Shift+A" Command="{Binding SelectAllFilteredInstancesCommand}"/>
+                <MenuItem Header="清空批量勾选" Command="{Binding ClearBatchSelectionCommand}"/>
+                <Separator Style="{StaticResource AppleMenuSeparatorStyle}"/>
+                <MenuItem Header="全选当前实例世界" Command="{Binding SelectAllWorldsCommand}"/>
+                <MenuItem Header="取消选择当前实例世界" Command="{Binding DeselectAllWorldsCommand}"/>
+                <MenuItem Header="仅选最大时长世界" Command="{Binding SelectMaxWorldCommand}"/>
+            </MenuItem>
+
+            <MenuItem Header="视图(_V)">
+                <MenuItem x:Name="TogglePathDrawerMenuItem"
+                          Header="显示 / 隐藏路径配置"
+                          InputGestureText="Ctrl+,"
+                          Click="OnTogglePathPanelMenuClick"/>
+                <Separator Style="{StaticResource AppleMenuSeparatorStyle}"/>
+                <MenuItem Header="切换到「存档校准」" InputGestureText="Ctrl+1" Click="OnSwitchToCalibrateTabClick"/>
+                <MenuItem Header="切换到「游玩时间转移」" InputGestureText="Ctrl+2" Click="OnSwitchToTransferTabClick"/>
+            </MenuItem>
+
+            <MenuItem Header="操作(_A)">
+                <MenuItem Header="应用校准到当前实例" Command="{Binding ApplyCurrentCommand}"/>
+                <MenuItem Header="{Binding BatchButtonText}" Command="{Binding ApplyBatchCommand}"/>
+                <MenuItem Header="执行游玩时间转移" Command="{Binding TransferPlaytimeCommand}"/>
+                <Separator Style="{StaticResource AppleMenuSeparatorStyle}"/>
+                <MenuItem Header="恢复当前实例上次备份" Command="{Binding RestoreLatestBackupCommand}"/>
+                <MenuItem Header="重新检测 Prism 运行状态" Command="{Binding CheckPrismRunningCommand}"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- ================================================================
+             Row 1: Unified Monochrome Desktop Toolbar (HIG: Toolbars)
+             Leading: concise view title + interactive Path Status Pill
+             Trailing: primary workspace utilities (no competing accent fills)
+             ================================================================ -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource ToolbarBackgroundBrush}"
+                BorderBrush="{DynamicResource SeparatorBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="16,8">
+            <DockPanel LastChildFill="True">
+                <!-- Trailing toolbar actions -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource AppleToolbarButtonStyle}"
+                            Command="{Binding ScanCommand}"
+                            ToolTip="重新扫描实例与世界统计 (F5 / Ctrl+R)"
+                            AutomationProperties.Name="重新扫描实例">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Data="M 11,4.5 A 5,5 0 1 0 11.4,8.5 M 11,1.5 L 11,4.8 L 7.7,4.8"/>
+                            <TextBlock Text="重新扫描" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Border Width="1" Height="16" Margin="6,0" Background="{DynamicResource SeparatorBrush}" VerticalAlignment="Center"/>
+
+                    <Button Style="{StaticResource AppleToolbarButtonStyle}"
+                            Command="{Binding OpenBackupsFolderCommand}"
+                            ToolTip="在资源管理器中打开自动备份目录"
+                            AutomationProperties.Name="打开备份目录">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Width="14" Height="12" Stretch="Uniform" Margin="0,0,6,0"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.5" StrokeLineJoin="Round"
+                                  Data="M 1,3 C 1,2 1.8,1.2 2.8,1.2 L 5.6,1.2 L 7,2.8 L 12.2,2.8 C 13.2,2.8 14,3.6 14,4.6 L 14,10.2 C 14,11.2 13.2,12 12.2,12 L 2.8,12 C 1.8,12 1,11.2 1,10.2 Z"/>
+                            <TextBlock Text="备份目录" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- Leading title + progressive disclosure Path Status Pill -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Restrained single brand mark (clock + prism geometry) -->
+                    <Border Width="26" Height="26" CornerRadius="7"
+                            Background="{DynamicResource AccentSoftBrush}"
+                            BorderBrush="{DynamicResource AccentSoftBorderBrush}"
+                            BorderThickness="1"
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center">
+                        <Path Width="14" Height="14" Stretch="Uniform"
+                              Stroke="{DynamicResource AccentTextBrush}"
+                              StrokeThickness="1.7"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M 7,1 A 6,6 0 1 1 6.99,1 M 7,3.5 L 7,7.2 L 9.8,8.8"/>
+                    </Border>
+
+                    <TextBlock Text="实例与游玩时间"
+                               FontSize="14.5"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource LabelPrimaryBrush}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,14,0"/>
+
+                    <!-- Path Configuration Disclosure Pill -->
+                    <ToggleButton x:Name="PathDrawerToggle"
+                                  Style="{StaticResource AppleToolbarToggleStyle}"
+                                  ToolTip="展开或收起 Prism 目录与实例文件夹配置 (Ctrl+,)"
+                                  AutomationProperties.Name="Prism 路径配置">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- Non-color semantic icon: Checkmark vs Alert Triangle -->
+                            <Grid Width="13" Height="13" Margin="0,0,6,0" VerticalAlignment="Center">
+                                <Path Stretch="Uniform"
+                                      Stroke="{DynamicResource PositiveTextBrush}"
+                                      StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      Data="M 1.5,6.5 L 4.8,9.8 L 11,2.8"
+                                      Visibility="{Binding IsProgramFound, Converter={StaticResource BoolToVis}}"/>
+                                <Path Stretch="Uniform"
+                                      Stroke="{DynamicResource DangerTextBrush}"
+                                      StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      Data="M 6.5,1.2 L 12,11 L 1,11 Z M 6.5,5 L 6.5,7.8 M 6.5,9.6 L 6.5,9.8"
+                                      Visibility="{Binding IsProgramFound, Converter={StaticResource InvBoolToVis}}"/>
+                            </Grid>
+
+                            <TextBlock Text="{Binding ProgramStatusText}" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsProgramFound}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource LabelSecondaryBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <TextBlock Text="· 路径配置"
+                                       Foreground="{DynamicResource LabelTertiaryBrush}"
+                                       Margin="5,0,6,0"
+                                       VerticalAlignment="Center"/>
+
+                            <!-- Disclosure Chevron -->
+                            <Path Width="8" Height="5" Stretch="Uniform"
+                                  VerticalAlignment="Center"
+                                  Stroke="{DynamicResource LabelSecondaryBrush}"
+                                  StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                                <Path.Style>
+                                    <Style TargetType="Path">
+                                        <Setter Property="Data" Value="M 1,1 L 4.5,4.5 L 8,1"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsChecked, ElementName=PathDrawerToggle}" Value="True">
+                                                <Setter Property="Data" Value="M 1,4.5 L 4.5,1 L 8,4.5"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Path.Style>
+                            </Path>
+                        </StackPanel>
+                    </ToggleButton>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ================================================================
+             Row 2: Collapsible Path Configuration Drawer (Progressive Disclosure)
+             Auto-opens if Prism path or InstancesDir is not found; otherwise 1 click.
+             ================================================================ -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource SurfaceInsetBrush}"
+                BorderBrush="{DynamicResource SeparatorBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="16,12"
+                Visibility="{Binding IsChecked, ElementName=PathDrawerToggle, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -32,37 +291,44 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- Prism 程序目录 -->
+                <!-- Prism Program Dir -->
                 <TextBlock Grid.Row="0" Grid.Column="0"
-                           Text="Prism 程序目录："
+                           Text="Prism 程序目录"
                            VerticalAlignment="Center"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           FontSize="12.5"/>
+                           Style="{StaticResource AppleCalloutStyle}"/>
                 <TextBox Grid.Row="0" Grid.Column="1"
-                         Style="{StaticResource ModernTextBoxStyle}"
+                         Style="{StaticResource AppleTextBoxStyle}"
+                         Tag="包含 prismlauncher.exe 的目录路径"
+                         AutomationProperties.Name="Prism 程序目录"
                          Text="{Binding PrismProgramDir, UpdateSourceTrigger=PropertyChanged}"/>
                 <Border Grid.Row="0" Grid.Column="2"
                         Margin="8,0,0,0"
-                        CornerRadius="5"
-                        Padding="8,4"
+                        CornerRadius="6"
+                        BorderThickness="1"
+                        Padding="9,0"
+                        Height="30"
                         VerticalAlignment="Center">
                     <Border.Style>
                         <Style TargetType="Border">
-                            <Setter Property="Background" Value="{StaticResource DangerSoftBrush}"/>
+                            <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsProgramFound}" Value="True">
-                                    <Setter Property="Background" Value="{StaticResource SuccessSoftBrush}"/>
+                                    <Setter Property="Background" Value="{DynamicResource PositiveSoftBrush}"/>
+                                    <Setter Property="BorderBrush" Value="{DynamicResource PositiveBorderBrush}"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <TextBlock Text="{Binding ProgramStatusText}" FontSize="11.5" FontWeight="Medium">
+                    <TextBlock Text="{Binding ProgramStatusText}"
+                               FontSize="12" FontWeight="Medium"
+                               VerticalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsProgramFound}" Value="True">
-                                        <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource PositiveTextBrush}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -71,78 +337,89 @@
                 </Border>
                 <Button Grid.Row="0" Grid.Column="3"
                         Margin="8,0,0,0"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        Content="浏览..."
+                        Style="{StaticResource AppleSecondaryButtonStyle}"
+                        Content="浏览…"
                         Command="{Binding BrowseProgramDirCommand}"/>
                 <Button Grid.Row="0" Grid.Column="4"
                         Margin="8,0,0,0"
-                        Style="{StaticResource SecondaryButtonStyle}"
+                        Style="{StaticResource AppleSecondaryButtonStyle}"
                         Content="自动定位"
                         Command="{Binding AutoLocateCommand}"/>
 
-                <!-- 实例文件夹 -->
+                <!-- Instances Dir -->
                 <TextBlock Grid.Row="2" Grid.Column="0"
-                           Text="实例文件夹："
+                           Text="实例文件夹"
                            VerticalAlignment="Center"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           FontSize="12.5"/>
-                <TextBox Grid.Row="2" Grid.Column="1"
-                         Style="{StaticResource ModernTextBoxStyle}"
+                           Style="{StaticResource AppleCalloutStyle}"/>
+                <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2"
+                         Style="{StaticResource AppleTextBoxStyle}"
+                         Tag="包含各整合包 instance.cfg 的 instances 目录"
+                         AutomationProperties.Name="实例文件夹"
                          Text="{Binding InstancesDir, UpdateSourceTrigger=PropertyChanged}"/>
                 <Button Grid.Row="2" Grid.Column="3"
                         Margin="8,0,0,0"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        Content="浏览..."
+                        Style="{StaticResource AppleSecondaryButtonStyle}"
+                        Content="浏览…"
                         Command="{Binding BrowseInstancesDirCommand}"/>
                 <Button Grid.Row="2" Grid.Column="4"
                         Margin="8,0,0,0"
-                        Style="{StaticResource PrimaryButtonStyle}"
-                        Padding="14,6"
-                        FontSize="12.5"
+                        Style="{StaticResource AppleSecondaryButtonStyle}"
                         Content="重新扫描"
                         Command="{Binding ScanCommand}"/>
             </Grid>
         </Border>
 
-        <!-- Prism 运行中警告条 -->
-        <Border Grid.Row="1"
-                Margin="0,0,0,10"
-                Background="{StaticResource WarningSoftBrush}"
-                BorderBrush="{StaticResource WarningBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="8"
-                Padding="12,8"
+        <!-- ================================================================
+             Row 3: Prism Running Inline Alert Banner (HIG: Feedback)
+             ================================================================ -->
+        <Border Grid.Row="3"
+                Background="{DynamicResource WarningSoftBrush}"
+                BorderBrush="{DynamicResource WarningBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="16,8"
                 Visibility="{Binding IsPrismRunning, Converter={StaticResource BoolToVis}}">
             <DockPanel LastChildFill="True">
                 <Button DockPanel.Dock="Right"
-                        Style="{StaticResource SecondaryButtonStyle}"
+                        Style="{StaticResource AppleSecondaryButtonStyle}"
                         Content="重新检测"
-                        Padding="10,4"
-                        FontSize="12"
+                        MinHeight="28"
+                        Padding="12,0"
                         Command="{Binding CheckPrismRunningCommand}"/>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="⚠ 检测到 Prism Launcher 正在运行："
+                    <Path Width="14" Height="13" Stretch="Uniform" Margin="0,0,8,0"
+                          VerticalAlignment="Center"
+                          Stroke="{DynamicResource WarningTextBrush}"
+                          StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                          Data="M 7,1 L 13,12 L 1,12 Z M 7,5 L 7,8.2 M 7,10.2 L 7,10.4"/>
+                    <TextBlock Text="Prism Launcher 正在运行："
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource WarningBrush}"
-                               FontSize="12.5"/>
-                    <TextBlock Text="建议先关闭 Prism 再执行校准，以免 Prism 退出时用内存缓存覆盖 instance.cfg。"
-                               Foreground="#92400E"
+                               Foreground="{DynamicResource WarningTextBrush}"
                                FontSize="12.5"
-                               Margin="4,0,0,0"/>
+                               VerticalAlignment="Center"/>
+                    <TextBlock Text="请先关闭 Prism 再写入校准，以免退出时用内存缓存覆盖 instance.cfg。"
+                               Foreground="{DynamicResource WarningTextBrush}"
+                               FontSize="12.5"
+                               Margin="2,0,12,0"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- 主体双栏区域 -->
-        <Grid Grid.Row="2">
+        <!-- ================================================================
+             Row 4: macOS Two-Column Split View (Sidebar + Detail Workspace)
+             Thin 1px divider with comfortable drag target (HIG: Split views)
+             ================================================================ -->
+        <Grid Grid.Row="4">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="48*" MinWidth="420"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition Width="52*" MinWidth="460"/>
+                <ColumnDefinition Width="50*" MinWidth="460"/>
+                <ColumnDefinition Width="1"/>
+                <ColumnDefinition Width="50*" MinWidth="480"/>
             </Grid.ColumnDefinitions>
 
-            <!-- 左栏：实例列表 -->
-            <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="12">
+            <!-- Leading Pane: Sidebar / Instance Master List -->
+            <Border Grid.Column="0"
+                    Background="{DynamicResource SidebarBackgroundBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -151,162 +428,195 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- 搜索与分组 -->
-                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                    <!-- Search Field + Group Pop-Up Picker -->
+                    <Grid Grid.Row="0" Margin="14,12,14,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="140"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="136"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox Grid.Column="0"
-                                 Style="{StaticResource ModernTextBoxStyle}"
+                        <TextBox x:Name="SearchTextBox"
+                                 Grid.Column="0"
+                                 Style="{StaticResource AppleSearchTextBoxStyle}"
+                                 Tag="搜索实例、版本或分组 (Ctrl+F)"
                                  ToolTip="按名称、文件夹名、MC 版本或分组筛选"
+                                 AutomationProperties.Name="搜索整合包实例"
                                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
-                        <ComboBox Grid.Column="1"
-                                  Margin="8,0,0,0"
-                                  VerticalContentAlignment="Center"
-                                  FontSize="12.5"
-                                  Padding="6,4"
+                        <ComboBox x:Name="GroupComboBox"
+                                  Grid.Column="2"
+                                  Style="{StaticResource AppleComboBoxStyle}"
+                                  AutomationProperties.Name="按分组筛选"
                                   ItemsSource="{Binding Groups}"
                                   SelectedItem="{Binding SelectedGroup}"/>
                     </Grid>
 
-                    <!-- 筛选与批量选择条 -->
-                    <DockPanel Grid.Row="1" Margin="0,0,0,8">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button Style="{StaticResource LinkButtonStyle}"
+                    <!-- Scope Filters & Batch Selection Controls -->
+                    <DockPanel Grid.Row="1" Margin="14,0,14,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource AppleLinkButtonStyle}"
                                     Content="全选筛选"
                                     Command="{Binding SelectAllFilteredInstancesCommand}"/>
-                            <TextBlock Text="|" Foreground="#CBD5E1" VerticalAlignment="Center" Margin="2,0"/>
-                            <Button Style="{StaticResource LinkButtonStyle}"
+                            <Border Width="1" Height="12" Margin="2,0" Background="{DynamicResource SeparatorBrush}" VerticalAlignment="Center"/>
+                            <Button Style="{StaticResource AppleLinkButtonStyle}"
                                     Content="清空勾选"
                                     Command="{Binding ClearBatchSelectionCommand}"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <CheckBox Content="仅看有统计"
+                            <CheckBox Style="{StaticResource AppleCheckBoxStyle}"
+                                      Content="仅看有统计"
                                       IsChecked="{Binding OnlyWithStats}"
-                                      Margin="0,0,12,0"
-                                      FontSize="12"
-                                      Foreground="{StaticResource TextSecondaryBrush}"/>
-                            <CheckBox Content="仅看有差值"
-                                      IsChecked="{Binding OnlyWithDiff}"
-                                      FontSize="12"
-                                      Foreground="{StaticResource TextSecondaryBrush}"/>
+                                      Margin="0,0,14,0"/>
+                            <CheckBox Style="{StaticResource AppleCheckBoxStyle}"
+                                      Content="仅看有差值"
+                                      IsChecked="{Binding OnlyWithDiff}"/>
                         </StackPanel>
                     </DockPanel>
 
-                    <!-- 实例表格 -->
-                    <DataGrid Grid.Row="2"
-                              ItemsSource="{Binding InstancesView}"
-                              SelectedItem="{Binding SelectedInstance, Mode=TwoWay}"
-                              IsReadOnly="False">
-                        <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="选" Width="38">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <CheckBox IsChecked="{Binding IsBatchSelected, UpdateSourceTrigger=PropertyChanged}"
-                                                  IsEnabled="{Binding HasStats}"
-                                                  HorizontalAlignment="Center"
-                                                  VerticalAlignment="Center"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="实例名称"
-                                                Binding="{Binding DisplayName}"
-                                                Width="*"
-                                                MinWidth="140"
-                                                IsReadOnly="True">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-                                        <Setter Property="ToolTip" Value="{Binding DisplayName}"/>
-                                        <Setter Property="FontWeight" Value="Medium"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn Header="分组"
-                                                Binding="{Binding GroupName}"
-                                                Width="72"
-                                                IsReadOnly="True">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
-                                        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn Header="版本"
-                                                Binding="{Binding McVersion}"
-                                                Width="62"
-                                                IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Prism 时长"
-                                                Binding="{Binding PrismDurationDisplay}"
-                                                Width="96"
-                                                IsReadOnly="True"/>
-                            <DataGridTextColumn Header="存档时长"
-                                                Binding="{Binding SelectedWorldDurationDisplay}"
-                                                Width="96"
-                                                IsReadOnly="True"/>
-                            <DataGridTemplateColumn Header="差值 Δ" Width="96" IsReadOnly="True">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding DeltaDisplay}"
-                                                   Foreground="{Binding DeltaSeconds, Converter={StaticResource DeltaToBrush}}"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   ToolTip="{Binding DeltaDisplay}"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="统计状态"
-                                                Binding="{Binding StatsStatusText}"
-                                                Width="92"
-                                                IsReadOnly="True">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
-                                        <Setter Property="FontSize" Value="11.5"/>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                    <!-- Instance Table (edge-to-edge inside sidebar with hairline separators) -->
+                    <Border Grid.Row="2"
+                            BorderBrush="{DynamicResource SeparatorBrush}"
+                            BorderThickness="0,1,0,1"
+                            Background="{DynamicResource SurfaceCardBrush}">
+                        <DataGrid ItemsSource="{Binding InstancesView}"
+                                  SelectedItem="{Binding SelectedInstance, Mode=TwoWay}"
+                                  IsReadOnly="False"
+                                  AutomationProperties.Name="整合包实例列表">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="选" Width="44" CanUserResize="False">
+                                    <DataGridTemplateColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                            <Setter Property="Padding" Value="4,8"/>
+                                        </Style>
+                                    </DataGridTemplateColumn.HeaderStyle>
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox Style="{StaticResource AppleCheckBoxStyle}"
+                                                      IsChecked="{Binding IsBatchSelected, UpdateSourceTrigger=PropertyChanged}"
+                                                      IsEnabled="{Binding HasStats}"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center"
+                                                      AutomationProperties.Name="批量选中实例"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="实例名称"
+                                                    Binding="{Binding DisplayName}"
+                                                    Width="*"
+                                                    MinWidth="132"
+                                                    IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                            <Setter Property="ToolTip" Value="{Binding DisplayName}"/>
+                                            <Setter Property="FontWeight" Value="Medium"/>
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="分组"
+                                                    Binding="{Binding GroupName}"
+                                                    Width="60"
+                                                    IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource LabelSecondaryBrush}"/>
+                                            <Setter Property="FontSize" Value="12"/>
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="版本"
+                                                    Binding="{Binding McVersion}"
+                                                    Width="64"
+                                                    IsReadOnly="True"
+                                                    ElementStyle="{StaticResource AppleTabularCellStyle}"/>
+                                <DataGridTextColumn Header="Prism 时长"
+                                                    Binding="{Binding PrismDurationDisplay}"
+                                                    Width="106"
+                                                    IsReadOnly="True"
+                                                    ElementStyle="{StaticResource AppleTabularCellStyle}"/>
+                                <DataGridTextColumn Header="存档时长"
+                                                    Binding="{Binding SelectedWorldDurationDisplay}"
+                                                    Width="102"
+                                                    IsReadOnly="True"
+                                                    ElementStyle="{StaticResource AppleTabularCellStyle}"/>
+                                <DataGridTemplateColumn Header="差值 Δ" Width="106" IsReadOnly="True" SortMemberPath="DeltaSeconds">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding DeltaDisplay}"
+                                                       Style="{StaticResource DynamicDeltaTextStyle}"
+                                                       FontWeight="Medium"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center"
+                                                       ToolTip="{Binding DeltaDisplay}"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="统计状态"
+                                                    Binding="{Binding StatsStatusText}"
+                                                    Width="92"
+                                                    IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource LabelSecondaryBrush}"/>
+                                            <Setter Property="FontSize" Value="11.5"/>
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
 
-                    <!-- 左栏底部计数 -->
+                    <!-- Quiet Sidebar Count Readout -->
                     <TextBlock Grid.Row="3"
-                               Margin="2,8,0,0"
+                               Margin="14,7,14,7"
                                Text="{Binding FilteredSummaryText}"
-                               Foreground="{StaticResource TextMutedBrush}"
+                               Style="{StaticResource AppleCaptionStyle}"
                                FontSize="12"/>
                 </Grid>
             </Border>
 
-            <!-- 分隔条 -->
+            <!-- Thin 1px SplitView Divider (7px interactive drag hit zone) -->
             <GridSplitter Grid.Column="1"
-                          Width="6"
-                          HorizontalAlignment="Center"
-                          VerticalAlignment="Stretch"
-                          Background="Transparent"
-                          Cursor="SizeWE"/>
+                          Style="{StaticResource AppleSplitDividerStyle}"
+                          Margin="-3,0"
+                          Panel.ZIndex="10"
+                          AutomationProperties.Name="调整左右分栏宽度"/>
 
-            <!-- 右栏：选中实例详情与校准操作 -->
-            <Grid Grid.Column="2">
-                <!-- 未选中提示 -->
-                <Border Style="{StaticResource CardStyle}"
+            <!-- Trailing Pane: Detail & Action Workspace -->
+            <Grid Grid.Column="2"
+                  Background="{DynamicResource WindowBackgroundBrush}"
+                  Margin="16,14,16,14">
+
+                <!-- Empty State (HIG: Content and writing › Empty screens invite next action) -->
+                <Border Style="{StaticResource AppleCardStyle}"
                         Visibility="{Binding HasSelectedInstance, Converter={StaticResource InvBoolToVis}}">
-                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="请在左侧选择一个整合包实例"
-                                   FontSize="15"
-                                   FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="380">
+                        <Border Width="48" Height="48" CornerRadius="14"
+                                Background="{DynamicResource SurfaceElevatedBrush}"
+                                HorizontalAlignment="Center" Margin="0,0,0,14">
+                            <Path Width="22" Height="22" Stretch="Uniform"
+                                  Stroke="{DynamicResource LabelSecondaryBrush}"
+                                  StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Data="M 11,1.5 A 9.5,9.5 0 1 1 10.99,1.5 M 11,5.5 L 11,11.2 L 15,13.6"/>
+                        </Border>
+                        <TextBlock Text="在左侧选择一个整合包实例"
+                                   Style="{StaticResource AppleTitle3Style}"
                                    HorizontalAlignment="Center"/>
-                        <TextBlock Text="可查看该实例各世界的游玩时间键值与刻数，并选择覆盖或累加校准 Prism 的 totalTimePlayed。"
-                                   Margin="0,6,0,0"
-                                   FontSize="12.5"
-                                   Foreground="{StaticResource TextMutedBrush}"
-                                   HorizontalAlignment="Center"/>
+                        <TextBlock Text="选择后即可对比 Prism 记录与各世界 stats 刻数，执行覆盖、累加校准或跨整合包游玩时间转移。"
+                                   Margin="0,8,0,0"
+                                   Style="{StaticResource AppleCalloutStyle}"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   LineHeight="19"/>
                     </StackPanel>
                 </Border>
 
-                <!-- 已选中详情 -->
+                <!-- Selected Instance Workspace -->
                 <Grid Visibility="{Binding HasSelectedInstance, Converter={StaticResource BoolToVis}}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -315,367 +625,463 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- 实例标题卡 -->
-                    <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,10" Padding="14,12">
-                        <DockPanel LastChildFill="True">
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Style="{StaticResource SecondaryButtonStyle}"
-                                        Content="打开实例目录"
-                                        Padding="10,5"
-                                        FontSize="12"
-                                        Command="{Binding OpenInstanceFolderCommand}"/>
-                                <Button Style="{StaticResource SecondaryButtonStyle}"
-                                        Margin="6,0,0,0"
-                                        Content="打开 instance.cfg"
-                                        Padding="10,5"
-                                        FontSize="12"
-                                        Command="{Binding OpenInstanceCfgCommand}"/>
+                    <!-- 1. Instance Context Header -->
+                    <DockPanel Grid.Row="0" Margin="2,0,2,12" LastChildFill="True">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource AppleSecondaryButtonStyle}"
+                                    Content="打开目录"
+                                    ToolTip="在资源管理器中打开实例文件夹 (Ctrl+O)"
+                                    Command="{Binding OpenInstanceFolderCommand}"/>
+                            <Button Style="{StaticResource AppleSecondaryButtonStyle}"
+                                    Margin="8,0,0,0"
+                                    Content="instance.cfg"
+                                    ToolTip="使用记事本查看 instance.cfg"
+                                    Command="{Binding OpenInstanceCfgCommand}"/>
+                        </StackPanel>
+
+                        <StackPanel Margin="0,0,14,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding SelectedInstance.DisplayName}"
+                                       Style="{StaticResource AppleTitle2Style}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding SelectedInstance.FolderPath}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                <Border Background="{DynamicResource AccentSoftBrush}"
+                                        BorderBrush="{DynamicResource AccentSoftBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="5"
+                                        Padding="7,2"
+                                        Margin="0,0,6,0">
+                                    <TextBlock Text="{Binding SelectedInstance.McVersion, StringFormat='MC {0}'}"
+                                               FontSize="11.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentTextBrush}"/>
+                                </Border>
+                                <Border Background="{DynamicResource SurfaceElevatedBrush}"
+                                        BorderBrush="{DynamicResource SeparatorBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="5"
+                                        Padding="7,2"
+                                        Margin="0,0,10,0">
+                                    <TextBlock Text="{Binding SelectedInstance.GroupName}"
+                                               FontSize="11.5"
+                                               Foreground="{DynamicResource LabelSecondaryBrush}"/>
+                                </Border>
+                                <TextBlock Text="{Binding SelectedInstance.WorldCountSummary}"
+                                           VerticalAlignment="Center"
+                                           Style="{StaticResource AppleCalloutStyle}"/>
                             </StackPanel>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="{Binding SelectedInstance.DisplayName}"
-                                           FontSize="16"
-                                           FontWeight="Bold"
-                                           Foreground="{StaticResource TextPrimaryBrush}"
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- 2. Signature Element: Unified Precision Calibration Telemetry Strip
+                         Replaces 3 disconnected KPI cards with one cohesive comparison ledger -->
+                    <Border Grid.Row="1"
+                            Style="{StaticResource AppleCardStyle}"
+                            Padding="0"
+                            Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="1"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="1"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Column A: Prism Recorded -->
+                            <StackPanel Grid.Column="0" Margin="16,12">
+                                <TextBlock Text="Prism 当前记录"
+                                           FontSize="12"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource LabelSecondaryBrush}"/>
+                                <TextBlock Text="{Binding SelectedInstance.PrismDurationDisplay}"
+                                           Style="{StaticResource AppleMetricValueStyle}"
+                                           Margin="0,4,0,2"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding SelectedInstance.PrismSecondsDisplay}"
+                                           Style="{StaticResource AppleCaptionStyle}"
+                                           FontSize="11.5"
+                                           Typography.NumeralAlignment="Tabular"/>
+                            </StackPanel>
+
+                            <Border Grid.Column="1" Background="{DynamicResource SeparatorBrush}" Margin="0,12"/>
+
+                            <!-- Column B: Selected World Stats -->
+                            <StackPanel Grid.Column="2" Margin="16,12">
+                                <TextBlock Text="已勾选存档统计"
+                                           FontSize="12"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource LabelSecondaryBrush}"/>
+                                <TextBlock Text="{Binding SelectedInstance.SelectedWorldDurationDisplay}"
+                                           Style="{StaticResource AppleMetricValueStyle}"
+                                           Foreground="{DynamicResource AccentTextBrush}"
+                                           Margin="0,4,0,2"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding SelectedInstance.SelectedWorldDetailDisplay}"
+                                           Style="{StaticResource AppleCaptionStyle}"
+                                           FontSize="11.5"
+                                           Typography.NumeralAlignment="Tabular"
                                            TextTrimming="CharacterEllipsis"
-                                           ToolTip="{Binding SelectedInstance.FolderPath}"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                    <Border Background="#EFF6FF" CornerRadius="4" Padding="6,2" Margin="0,0,6,0">
-                                        <TextBlock Text="{Binding SelectedInstance.McVersion, StringFormat='MC {0}'}"
-                                                   FontSize="11.5"
-                                                   Foreground="#1D4ED8"
-                                                   FontWeight="Medium"/>
-                                    </Border>
-                                    <Border Background="#F1F5F9" CornerRadius="4" Padding="6,2" Margin="0,0,8,0">
-                                        <TextBlock Text="{Binding SelectedInstance.GroupName}"
-                                                   FontSize="11.5"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"/>
-                                    </Border>
-                                    <TextBlock Text="{Binding SelectedInstance.WorldCountSummary}"
-                                               VerticalAlignment="Center"
-                                               FontSize="12"
-                                               Foreground="{StaticResource TextMutedBrush}"/>
-                                </StackPanel>
+                                           ToolTip="{Binding SelectedInstance.SelectedWorldDetailDisplay}"/>
                             </StackPanel>
-                        </DockPanel>
+
+                            <Border Grid.Column="3" Background="{DynamicResource SeparatorBrush}" Margin="0,12"/>
+
+                            <!-- Column C: Signed Calibration Delta (Icon + Signed Value, never color alone) -->
+                            <StackPanel Grid.Column="4" Margin="16,12">
+                                <TextBlock Text="差值 (存档 − Prism)"
+                                           FontSize="12"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource LabelSecondaryBrush}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,2" VerticalAlignment="Center">
+                                    <!-- Inclusive non-color directional glyph -->
+                                    <Path Width="12" Height="12" Stretch="Uniform" Margin="0,0,6,0"
+                                          VerticalAlignment="Center"
+                                          StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round">
+                                        <Path.Style>
+                                            <Style TargetType="Path">
+                                                <Setter Property="Stroke" Value="{DynamicResource LabelTertiaryBrush}"/>
+                                                <Setter Property="Data" Value="M 2,6 L 10,6"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SelectedInstance.DeltaSeconds, Converter={StaticResource DeltaSign}}" Value="Positive">
+                                                        <Setter Property="Stroke" Value="{DynamicResource PositiveTextBrush}"/>
+                                                        <Setter Property="Data" Value="M 2,9.5 L 9.5,2 M 4.5,2 L 9.5,2 L 9.5,7"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding SelectedInstance.DeltaSeconds, Converter={StaticResource DeltaSign}}" Value="Negative">
+                                                        <Setter Property="Stroke" Value="{DynamicResource DangerTextBrush}"/>
+                                                        <Setter Property="Data" Value="M 2,2.5 L 9.5,10 M 9.5,5 L 9.5,10 L 4.5,10"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
+                                    </Path>
+                                    <TextBlock Text="{Binding SelectedInstance.DeltaDisplay}"
+                                               Style="{StaticResource DynamicSelectedDeltaTextStyle}"
+                                               FontSize="18"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding SelectedInstance.DeltaDisplay}"/>
+                                </StackPanel>
+                                <TextBlock Text="按 20 刻 = 1 秒（汇总刻后取整）"
+                                           Style="{StaticResource AppleCaptionStyle}"
+                                           FontSize="11.5"/>
+                            </StackPanel>
+                        </Grid>
                     </Border>
 
-                    <!-- 对比摘要三卡片 -->
-                    <Grid Grid.Row="1" Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="10"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="10"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="12,10">
-                            <StackPanel>
-                                <TextBlock Text="Prism 当前记录" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
-                                <TextBlock Text="{Binding SelectedInstance.PrismDurationDisplay}"
-                                           FontSize="18" FontWeight="Bold"
-                                           Margin="0,4,0,2"
-                                           Foreground="{StaticResource TextPrimaryBrush}"/>
-                                <TextBlock Text="{Binding SelectedInstance.PrismSecondsDisplay}"
-                                           FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="12,10">
-                            <StackPanel>
-                                <TextBlock Text="已勾选存档统计" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
-                                <TextBlock Text="{Binding SelectedInstance.SelectedWorldDurationDisplay}"
-                                           FontSize="18" FontWeight="Bold"
-                                           Margin="0,4,0,2"
-                                           Foreground="{StaticResource PrimaryBrush}"/>
-                                <TextBlock Text="{Binding SelectedInstance.SelectedWorldDetailDisplay}"
-                                           FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
-                                           TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Grid.Column="4" Style="{StaticResource CardStyle}" Padding="12,10">
-                            <StackPanel>
-                                <TextBlock Text="差值 (存档 - Prism)" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
-                                <TextBlock Text="{Binding SelectedInstance.DeltaDisplay}"
-                                           FontSize="17" FontWeight="Bold"
-                                           Margin="0,4,0,2"
-                                           Foreground="{Binding SelectedInstance.DeltaSeconds, Converter={StaticResource DeltaToBrush}}"
-                                           TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Text="每 20 刻 = 1 秒（汇总刻后取整）"
-                                           FontSize="11" Foreground="{StaticResource TextMutedBrush}"/>
-                            </StackPanel>
-                        </Border>
-                    </Grid>
-
-                    <!-- 世界与玩家统计明细表格 -->
-                    <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="12" Margin="0,0,0,10">
+                    <!-- 3. World & Player Statistics Table Card -->
+                    <Border Grid.Row="2"
+                            Style="{StaticResource AppleCardStyle}"
+                            Padding="0"
+                            Margin="0,0,0,12">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
 
-                            <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button Style="{StaticResource LinkButtonStyle}"
+                            <!-- Card Header -->
+                            <DockPanel Grid.Row="0" Margin="14,8,10,8">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource AppleLinkButtonStyle}"
                                             Content="全选"
                                             Command="{Binding SelectAllWorldsCommand}"/>
-                                    <TextBlock Text="|" Foreground="#CBD5E1" VerticalAlignment="Center" Margin="2,0"/>
-                                    <Button Style="{StaticResource LinkButtonStyle}"
+                                    <Border Width="1" Height="12" Margin="2,0" Background="{DynamicResource SeparatorBrush}" VerticalAlignment="Center"/>
+                                    <Button Style="{StaticResource AppleLinkButtonStyle}"
                                             Content="全不选"
                                             Command="{Binding DeselectAllWorldsCommand}"/>
-                                    <TextBlock Text="|" Foreground="#CBD5E1" VerticalAlignment="Center" Margin="2,0"/>
-                                    <Button Style="{StaticResource LinkButtonStyle}"
+                                    <Border Width="1" Height="12" Margin="2,0" Background="{DynamicResource SeparatorBrush}" VerticalAlignment="Center"/>
+                                    <Button Style="{StaticResource AppleLinkButtonStyle}"
                                             Content="仅选最大时长"
                                             Command="{Binding SelectMaxWorldCommand}"/>
                                 </StackPanel>
-                                <TextBlock Text="世界与玩家统计明细 (stats/*.json)"
-                                           FontWeight="SemiBold"
-                                           FontSize="13"
-                                           VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="世界与玩家统计明细"
+                                               Style="{StaticResource AppleHeadlineStyle}"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Text="stats/*.json"
+                                               Margin="8,0,0,0"
+                                               FontFamily="Cascadia Mono, Consolas, monospace"
+                                               FontSize="11.5"
+                                               Foreground="{DynamicResource LabelTertiaryBrush}"
+                                               VerticalAlignment="Center"/>
+                                </StackPanel>
                             </DockPanel>
 
-                            <DataGrid Grid.Row="1"
-                                      ItemsSource="{Binding SelectedInstance.StatEntries}"
-                                      IsReadOnly="False">
-                                <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="计入" Width="44">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
-                                                          IsEnabled="{Binding IsSelectable}"
-                                                          HorizontalAlignment="Center"
-                                                          VerticalAlignment="Center"/>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="世界名称"
-                                                        Binding="{Binding WorldName}"
-                                                        Width="130"
-                                                        IsReadOnly="True">
-                                        <DataGridTextColumn.ElementStyle>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="FontWeight" Value="Medium"/>
-                                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-                                                <Setter Property="ToolTip" Value="{Binding WorldName}"/>
-                                            </Style>
-                                        </DataGridTextColumn.ElementStyle>
-                                    </DataGridTextColumn>
-                                    <DataGridTextColumn Header="玩家 / UUID"
-                                                        Binding="{Binding DisplayPlayer}"
-                                                        Width="*"
-                                                        MinWidth="135"
-                                                        IsReadOnly="True">
-                                        <DataGridTextColumn.ElementStyle>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-                                                <Setter Property="ToolTip" Value="{Binding Model.PlayerUuid}"/>
-                                            </Style>
-                                        </DataGridTextColumn.ElementStyle>
-                                    </DataGridTextColumn>
-                                    <DataGridTemplateColumn Header="识别键值" Width="178" IsReadOnly="True">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <Border CornerRadius="4"
-                                                        Padding="6,2"
-                                                        HorizontalAlignment="Left"
-                                                        Background="{Binding KeyType, Converter={StaticResource KeyTypeToBg}}"
-                                                        ToolTip="{Binding KeyTypeTooltip}">
-                                                    <TextBlock Text="{Binding KeyTypeBadge}"
-                                                               FontSize="11.5"
-                                                               FontWeight="Medium"
-                                                               Foreground="{Binding KeyType, Converter={StaticResource KeyTypeToFg}}"/>
-                                                </Border>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="原始刻数"
-                                                        Binding="{Binding TicksDisplay}"
-                                                        Width="105"
-                                                        IsReadOnly="True"/>
-                                    <DataGridTextColumn Header="换算时长"
-                                                        Binding="{Binding DurationDisplay}"
-                                                        Width="112"
-                                                        IsReadOnly="True"/>
-                                </DataGrid.Columns>
-                            </DataGrid>
+                            <!-- Inset Table -->
+                            <Border Grid.Row="1"
+                                    BorderBrush="{DynamicResource SeparatorBrush}"
+                                    BorderThickness="0,1,0,0"
+                                    Margin="0,0,0,6">
+                                <DataGrid ItemsSource="{Binding SelectedInstance.StatEntries}"
+                                          IsReadOnly="False"
+                                          AutomationProperties.Name="世界与玩家统计明细表">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="计入" Width="52" CanUserResize="False">
+                                            <DataGridTemplateColumn.HeaderStyle>
+                                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                                    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                                    <Setter Property="Padding" Value="4,8"/>
+                                                </Style>
+                                            </DataGridTemplateColumn.HeaderStyle>
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox Style="{StaticResource AppleCheckBoxStyle}"
+                                                              IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
+                                                              IsEnabled="{Binding IsSelectable}"
+                                                              HorizontalAlignment="Center"
+                                                              VerticalAlignment="Center"
+                                                              AutomationProperties.Name="计入该世界游玩时间"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="世界名称"
+                                                            Binding="{Binding WorldName}"
+                                                            Width="124"
+                                                            IsReadOnly="True">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="FontWeight" Value="Medium"/>
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                                    <Setter Property="ToolTip" Value="{Binding WorldName}"/>
+                                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn Header="玩家 / UUID"
+                                                            Binding="{Binding DisplayPlayer}"
+                                                            Width="*"
+                                                            MinWidth="128"
+                                                            IsReadOnly="True">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                                    <Setter Property="ToolTip" Value="{Binding Model.PlayerUuid}"/>
+                                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
+                                        <DataGridTemplateColumn Header="识别键值" Width="154" IsReadOnly="True" SortMemberPath="KeyType">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource KeyTypePillBorderStyle}"
+                                                            ToolTip="{Binding KeyTypeTooltip}">
+                                                        <TextBlock Text="{Binding KeyTypeBadge}"
+                                                                   Style="{StaticResource KeyTypePillTextStyle}"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="原始刻数"
+                                                            Binding="{Binding TicksDisplay}"
+                                                            Width="98"
+                                                            IsReadOnly="True"
+                                                            ElementStyle="{StaticResource AppleTabularCellStyle}"/>
+                                        <DataGridTextColumn Header="换算时长"
+                                                            Binding="{Binding DurationDisplay}"
+                                                            Width="124"
+                                                            IsReadOnly="True"
+                                                            ElementStyle="{StaticResource AppleTabularCellStyle}"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Border>
                         </Grid>
                     </Border>
 
-                    <!-- 校准操作卡片 -->
-                    <Border Grid.Row="3" Style="{StaticResource CardStyle}" Padding="14,12">
-                        <StackPanel>
-                            <!-- 禁用记录提示 -->
-                            <Border Margin="0,0,0,8"
-                                    Padding="10,6"
-                                    CornerRadius="6"
-                                    Background="{StaticResource WarningSoftBrush}"
-                                    BorderBrush="{StaticResource WarningBorderBrush}"
-                                    BorderThickness="1"
-                                    Visibility="{Binding SelectedInstance.HasGameTimeWarning, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="{Binding SelectedInstance.GameTimeWarningText}"
-                                           FontSize="12"
-                                           Foreground="#92400E"
-                                           TextWrapping="Wrap"/>
-                            </Border>
+                    <!-- 4. Segmented Action Workbench Card (1 Prominent Action per Active Tab)
+                         HIG: Buttons › Style (max 1 prominent button per view) + Progressive Disclosure -->
+                    <Border Grid.Row="3" Style="{StaticResource AppleCardStyle}" Padding="14,12">
+                        <TabControl x:Name="WorkbenchTabControl"
+                                    Style="{StaticResource AppleWorkbenchTabControlStyle}">
 
-                            <!-- 模式选择 -->
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="更改方式："
-                                           FontWeight="SemiBold"
-                                           FontSize="13"
-                                           VerticalAlignment="Center"
-                                           Margin="0,0,12,0"/>
-                                <RadioButton Content="覆盖 (Overwrite)：用存档统计直接替换"
-                                             GroupName="CalibrationModeGroup"
-                                             IsChecked="{Binding SelectedMode, Converter={StaticResource ModeToBool}, ConverterParameter=Overwrite}"
-                                             FontSize="12.5"
-                                             Margin="0,0,18,0"
-                                             VerticalAlignment="Center"/>
-                                <RadioButton Content="累加 (Accumulate)：在 Prism 原记录上累加"
-                                             GroupName="CalibrationModeGroup"
-                                             IsChecked="{Binding SelectedMode, Converter={StaticResource ModeToBool}, ConverterParameter=Accumulate}"
-                                             FontSize="12.5"
-                                             VerticalAlignment="Center"/>
-                            </StackPanel>
-
-                            <!-- 预览结果 -->
-                            <Border Margin="0,10,0,10"
-                                    Padding="12,9"
-                                    CornerRadius="6"
-                                    Background="{StaticResource PrimarySoftBrush}"
-                                    BorderBrush="#BFDBFE"
-                                    BorderThickness="1">
+                            <!-- Tab 1: Calibrate from World Stats -->
+                            <TabItem Header="存档校准"
+                                     Style="{StaticResource AppleWorkbenchTabItemStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="写入预览 (totalTimePlayed)："
-                                               FontSize="11.5"
-                                               Foreground="#1E40AF"/>
-                                    <TextBlock Text="{Binding SelectedInstance.PreviewFormulaText}"
-                                               Margin="0,3,0,0"
-                                               FontSize="14.5"
-                                               FontWeight="Bold"
-                                               Foreground="#1E3A8A"
-                                               TextWrapping="Wrap"/>
-                                    <TextBlock Text="{Binding ModeDescription}"
-                                               Margin="0,3,0,0"
-                                               FontSize="11.5"
-                                               Foreground="#3B82F6"/>
+                                    <!-- GameTime Disabled Warning -->
+                                    <Border Margin="0,0,0,10"
+                                            Style="{StaticResource AppleWarningBannerStyle}"
+                                            Visibility="{Binding SelectedInstance.HasGameTimeWarning, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="{Binding SelectedInstance.GameTimeWarningText}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource WarningTextBrush}"
+                                                   TextWrapping="Wrap"/>
+                                    </Border>
+
+                                    <!-- Mode Segmented Control -->
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
+                                        <TextBlock Text="更改方式"
+                                                   Style="{StaticResource AppleHeadlineStyle}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,12,0"/>
+                                        <Border Style="{StaticResource AppleSegmentedTrackStyle}">
+                                            <UniformGrid Rows="1">
+                                                <RadioButton Style="{StaticResource AppleSegmentedItemStyle}"
+                                                             Content="覆盖 (Overwrite)"
+                                                             GroupName="CalibrationModeGroup"
+                                                             ToolTip="用已勾选存档统计直接替换 totalTimePlayed"
+                                                             IsChecked="{Binding SelectedMode, Converter={StaticResource ModeToBool}, ConverterParameter=Overwrite}"/>
+                                                <RadioButton Style="{StaticResource AppleSegmentedItemStyle}"
+                                                             Content="累加 (Accumulate)"
+                                                             GroupName="CalibrationModeGroup"
+                                                             ToolTip="在 Prism 原有记录上累加已勾选存档统计"
+                                                             IsChecked="{Binding SelectedMode, Converter={StaticResource ModeToBool}, ConverterParameter=Accumulate}"/>
+                                            </UniformGrid>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <!-- Write Preview Box -->
+                                    <Border Style="{StaticResource ApplePreviewBoxStyle}" Margin="0,0,0,12">
+                                        <StackPanel>
+                                            <TextBlock Text="写入预览 · totalTimePlayed"
+                                                       FontSize="11.5"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AccentTextBrush}"/>
+                                            <TextBlock Text="{Binding SelectedInstance.PreviewFormulaText}"
+                                                       Margin="0,4,0,0"
+                                                       FontSize="14.5"
+                                                       FontWeight="SemiBold"
+                                                       Typography.NumeralAlignment="Tabular"
+                                                       Foreground="{DynamicResource LabelPrimaryBrush}"
+                                                       TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding ModeDescription}"
+                                                       Margin="0,4,0,0"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource LabelSecondaryBrush}"
+                                                       TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Actions Row: 1 Prominent + 2 Secondary -->
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                                            <Button Style="{StaticResource ApplePrimaryButtonStyle}"
+                                                    Content="应用校准到当前实例"
+                                                    Command="{Binding ApplyCurrentCommand}"/>
+                                            <Button Style="{StaticResource AppleSecondaryButtonStyle}"
+                                                    Margin="8,0,0,0"
+                                                    MinHeight="32"
+                                                    Padding="14,0"
+                                                    Content="{Binding BatchButtonText}"
+                                                    Command="{Binding ApplyBatchCommand}"/>
+                                        </StackPanel>
+                                        <Button DockPanel.Dock="Right"
+                                                Style="{StaticResource AppleSecondaryButtonStyle}"
+                                                MinHeight="32"
+                                                Padding="14,0"
+                                                Content="恢复上次备份"
+                                                Command="{Binding RestoreLatestBackupCommand}"/>
+                                    </DockPanel>
                                 </StackPanel>
-                            </Border>
+                            </TabItem>
 
-                            <!-- 操作按钮 -->
-                            <DockPanel LastChildFill="False">
-                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                                    <Button Style="{StaticResource PrimaryButtonStyle}"
-                                            Content="应用校准到当前实例"
-                                            Command="{Binding ApplyCurrentCommand}"/>
-                                    <Button Style="{StaticResource SecondaryButtonStyle}"
-                                            Margin="8,0,0,0"
-                                            Padding="14,8"
-                                            FontSize="12.5"
-                                            Content="{Binding BatchButtonText}"
-                                            Command="{Binding ApplyBatchCommand}"/>
+                            <!-- Tab 2: Transfer Playtime Between Instances -->
+                            <TabItem Header="游玩时间转移"
+                                     Style="{StaticResource AppleWorkbenchTabItemStyle}">
+                                <StackPanel>
+                                    <!-- Transfer Mode Segmented Control -->
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
+                                        <TextBlock Text="转移模式"
+                                                   Style="{StaticResource AppleHeadlineStyle}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,12,0"/>
+                                        <Border Style="{StaticResource AppleSegmentedTrackStyle}">
+                                            <UniformGrid Rows="1">
+                                                <RadioButton Style="{StaticResource AppleSegmentedItemStyle}"
+                                                             Content="移动 (Move) · 源归零"
+                                                             GroupName="TransferModeGroup"
+                                                             ToolTip="源实例 totalTimePlayed 归零，转移量累加到目标实例"
+                                                             IsChecked="{Binding IsTransferMoveMode}"/>
+                                                <RadioButton Style="{StaticResource AppleSegmentedItemStyle}"
+                                                             Content="复制 (Copy) · 源不变"
+                                                             GroupName="TransferModeGroup"
+                                                             ToolTip="转移量累加到目标实例，源实例文件保持不变"
+                                                             IsChecked="{Binding IsTransferCopyMode}"/>
+                                            </UniformGrid>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <!-- Target Selection + Single Prominent Action -->
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="目标整合包"
+                                                   Style="{StaticResource AppleHeadlineStyle}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,12,0"/>
+                                        <ComboBox x:Name="TransferTargetComboBox"
+                                                  Grid.Column="1"
+                                                  Style="{StaticResource AppleComboBoxStyle}"
+                                                  MinHeight="32"
+                                                  AutomationProperties.Name="选择目标整合包"
+                                                  ItemsSource="{Binding TransferTargets}"
+                                                  SelectedItem="{Binding SelectedTransferTarget}"
+                                                  DisplayMemberPath="DisplayName"/>
+                                        <Button Grid.Column="2"
+                                                Margin="10,0,0,0"
+                                                Style="{StaticResource ApplePrimaryButtonStyle}"
+                                                Content="执行转移"
+                                                Command="{Binding TransferPlaytimeCommand}"/>
+                                    </Grid>
+
+                                    <!-- Transfer Preview Box -->
+                                    <Border Style="{StaticResource ApplePreviewBoxStyle}">
+                                        <StackPanel>
+                                            <DockPanel LastChildFill="False">
+                                                <TextBlock DockPanel.Dock="Left"
+                                                           Text="转移预览"
+                                                           FontSize="11.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentTextBrush}"/>
+                                                <TextBlock DockPanel.Dock="Right"
+                                                           Text="转移量 = 源实例 Prism 记录 (totalTimePlayed)"
+                                                           FontSize="11.5"
+                                                           Foreground="{DynamicResource LabelSecondaryBrush}"/>
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding TransferPreviewText}"
+                                                       Margin="0,4,0,0"
+                                                       FontSize="12.5"
+                                                       Typography.NumeralAlignment="Tabular"
+                                                       Foreground="{DynamicResource LabelPrimaryBrush}"
+                                                       TextWrapping="Wrap"
+                                                       LineHeight="19"/>
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
-                                <Button DockPanel.Dock="Right"
-                                        Style="{StaticResource SecondaryButtonStyle}"
-                                        Padding="14,8"
-                                        FontSize="12.5"
-                                        Content="恢复上次备份"
-                                        Command="{Binding RestoreLatestBackupCommand}"/>
-                            </DockPanel>
-
-                            <!-- 转移游玩时间区域 -->
-                            <Separator Margin="0,12,0,10" Background="{StaticResource CardBorderBrush}"/>
-
-                            <DockPanel LastChildFill="False" Margin="0,0,0,8">
-                                <TextBlock DockPanel.Dock="Left"
-                                           Text="转移游玩时间"
-                                           FontWeight="SemiBold"
-                                           FontSize="13"
-                                           VerticalAlignment="Center"/>
-                                <TextBlock DockPanel.Dock="Right"
-                                           Text="转移量 = 源整合包 Prism 记录的游玩时间 (totalTimePlayed)"
-                                           FontSize="11.5"
-                                           Foreground="{StaticResource TextMutedBrush}"
-                                           VerticalAlignment="Center"/>
-                            </DockPanel>
-
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
-                                <TextBlock Text="转移模式："
-                                           FontSize="12.5"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
-                                           VerticalAlignment="Center"
-                                           Margin="0,0,10,0"/>
-                                <RadioButton Content="移动 (Move)：源归零、目标累加"
-                                             GroupName="TransferModeGroup"
-                                             IsChecked="{Binding IsTransferMoveMode}"
-                                             FontSize="12.5"
-                                             Margin="0,0,16,0"
-                                             VerticalAlignment="Center"/>
-                                <RadioButton Content="复制 (Copy)：源保持不变"
-                                             GroupName="TransferModeGroup"
-                                             IsChecked="{Binding IsTransferCopyMode}"
-                                             FontSize="12.5"
-                                             VerticalAlignment="Center"/>
-                            </StackPanel>
-
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0"
-                                           Text="目标整合包："
-                                           FontSize="12.5"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
-                                           VerticalAlignment="Center"
-                                           Margin="0,0,8,0"/>
-                                <ComboBox Grid.Column="1"
-                                          VerticalContentAlignment="Center"
-                                          FontSize="12.5"
-                                          Padding="6,4"
-                                          ItemsSource="{Binding TransferTargets}"
-                                          SelectedItem="{Binding SelectedTransferTarget}"
-                                          DisplayMemberPath="DisplayName"/>
-                                <Button Grid.Column="2"
-                                        Margin="8,0,0,0"
-                                        Style="{StaticResource PrimaryButtonStyle}"
-                                        Padding="14,6"
-                                        FontSize="12.5"
-                                        Content="执行转移"
-                                        Command="{Binding TransferPlaytimeCommand}"/>
-                            </Grid>
-
-                            <Border Padding="10,7"
-                                    CornerRadius="6"
-                                    Background="{StaticResource PrimarySoftBrush}"
-                                    BorderBrush="#BFDBFE"
-                                    BorderThickness="1">
-                                <TextBlock Text="{Binding TransferPreviewText}"
-                                           FontSize="12"
-                                           Foreground="#1E3A8A"
-                                           TextWrapping="Wrap"/>
-                            </Border>
-                        </StackPanel>
+                            </TabItem>
+                        </TabControl>
                     </Border>
                 </Grid>
             </Grid>
         </Grid>
 
-        <!-- 底部状态栏 -->
-        <Border Grid.Row="3" Margin="0,10,0,0" Padding="4,2">
+        <!-- ================================================================
+             Row 5: Quiet Finder-Style Bottom Status Bar (HIG: Windows › macOS)
+             Informational readout only — no critical actions trapped at bottom.
+             ================================================================ -->
+        <Border Grid.Row="5"
+                Background="{DynamicResource ToolbarBackgroundBrush}"
+                BorderBrush="{DynamicResource SeparatorBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="16,5">
             <DockPanel LastChildFill="True">
-                <Button DockPanel.Dock="Right"
-                        Style="{StaticResource LinkButtonStyle}"
-                        Content="打开备份目录"
-                        Command="{Binding OpenBackupsFolderCommand}"/>
+                <TextBlock DockPanel.Dock="Right"
+                           Text="正在扫描…"
+                           Style="{StaticResource AppleCaptionStyle}"
+                           FontSize="12"
+                           Foreground="{DynamicResource AccentTextBrush}"
+                           VerticalAlignment="Center"
+                           Margin="12,0,0,0"
+                           Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Text="{Binding StatusText}"
                            VerticalAlignment="Center"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           FontSize="12"
-                           TextTrimming="CharacterEllipsis"/>
+                           Style="{StaticResource AppleCalloutStyle}"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding StatusText}"/>
             </DockPanel>
         </Border>
     </Grid>
