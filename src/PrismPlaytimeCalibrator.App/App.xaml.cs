@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using PrismPlaytimeCalibrator.App.Themes;
 
 namespace PrismPlaytimeCalibrator.App;
 
@@ -10,6 +11,8 @@ public partial class App : Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnCurrentDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+
+        ThemeManager.Initialize(this);
 
         base.OnStartup(e);
     }
